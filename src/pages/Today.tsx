@@ -63,6 +63,13 @@ export default function Today() {
         <span className="text-xs font-semibold text-brand">BETA</span>
       </Link>
 
+      <Link to="/run-coach" className="card w-full flex items-center gap-3 mb-5">
+        <div>
+          <div className="font-semibold">Run Coach</div>
+          <div className="text-sm text-muted">Guided run-walk intervals and optional GPS pace</div>
+        </div>
+      </Link>
+
       {/* Week schedule */}
       <div className="grid grid-cols-3 gap-2 mb-6">
         {DAY_ORDER.map(d => {

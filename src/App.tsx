@@ -8,6 +8,7 @@ import Nutrition from './pages/Nutrition'
 import Coach from './pages/Coach'
 import Program from './pages/Program'
 import GymAssist from './pages/GymAssist'
+import RunCoach from './pages/RunCoach'
 
 const TABS = [
   { to: '/', label: 'Today', icon: '🏠' },
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/nutrition" element={<Nutrition />} />
           <Route path="/coach" element={<Coach />} />
           <Route path="/gym-assist" element={<GymAssist />} />
+          <Route path="/run-coach" element={<RunCoach />} />
           <Route path="/program" element={<Program />} />
         </Routes>
       </main>

@@ -51,6 +51,7 @@ export interface SetLog {
 
 export interface ExerciseLog {
   exerciseId: string
+  plannedExerciseId?: string
   sets: SetLog[]
 }
 
@@ -62,6 +63,7 @@ export interface WorkoutSession {
   week: number               // program week 1-12
   exercises: ExerciseLog[]
   completedPct: number
+  sessionLength?: 'full' | '20' | '30'
   startedAt?: string         // ISO timestamp when session began
   finishedAt?: string
   durationSec?: number       // active session length in seconds
