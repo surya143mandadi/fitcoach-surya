@@ -4,9 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview --host"
+    "dev": "node scripts/prepare-form-assets.mjs && vite --host",
+    "build": "node scripts/prepare-form-assets.mjs && tsc -b && vite build",
+    "preview": "vite preview --host",
+    "test:form": "node tests/form-motion.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

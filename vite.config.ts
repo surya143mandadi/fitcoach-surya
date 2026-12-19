@@ -27,6 +27,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globIgnores: ['**/form-assets-v1/**'],
+        runtimeCaching: [{
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.includes('/form-assets-v1/'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'fitcoach-form-assets-v1', cacheableResponse: { statuses: [200] } }
+        }],
         navigateFallback: 'index.html'
       },
       devOptions: { enabled: true }

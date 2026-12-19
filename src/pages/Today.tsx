@@ -1,5 +1,5 @@
 import React from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useApp, nutritionFor, weeklyWeightAvg, NUTRITION_TARGETS } from '../store/store'
 import { WORKOUTS, DAY_ORDER, phaseForWeek, PROGRAM_START_ISO } from '../data/program'
 import { PROFILE } from '../data/baseline'
@@ -54,6 +54,14 @@ export default function Today() {
         </div>
         <div className="btn btn-primary btn-lg w-full mt-4">{todayKey ? 'Start workout' : 'Preview workout'}</div>
       </button>
+
+      <Link to="/gym-assist" className="card w-full flex items-center gap-3 mb-5">
+        <div className="flex-1">
+          <div className="font-semibold">Gym Assist</div>
+          <div className="text-sm text-muted">Camera form check for bodyweight squats</div>
+        </div>
+        <span className="text-xs font-semibold text-brand">BETA</span>
+      </Link>
 
       {/* Week schedule */}
       <div className="grid grid-cols-3 gap-2 mb-6">

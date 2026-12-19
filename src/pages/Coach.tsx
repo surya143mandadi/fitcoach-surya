@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useApp } from '../store/store'
 import { coachReply, SAMPLE_QUESTIONS } from '../lib/coach'
 import type { ChatMessage } from '../types'
@@ -40,6 +41,8 @@ export default function Coach() {
       <div className="rounded-2xl bg-accent/10 border border-accent/30 text-xs text-accent px-3 py-2 mb-3">
         ⚠️ I don't diagnose injuries. If something causes significant pain, stop and see a healthcare professional.
       </div>
+
+      <Link to="/gym-assist" className="btn btn-ghost w-full mb-3">Gym Assist · Camera form check</Link>
 
       <div className="flex-1 space-y-3 overflow-y-auto pb-2">
         {chat.length === 0 && (
