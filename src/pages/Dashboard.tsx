@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react'
 import { useApp, nutritionFor, weeklyWeightAvg, currentBodyWeightKg, NUTRITION_TARGETS } from '../store/store'
-import { BASELINE_SCAN, PROFILE } from '../data/baseline'
+import { weightGoalProgress } from '../store/privacy'
 import { getExercise } from '../data/exercises'
 import { todayISO, fmtDate, weekStartISO } from '../lib/dates'
 import { estimateSessionKcal, fmtDuration } from '../lib/calories'
@@ -10,26 +10,27 @@ import type { BodyEntry } from '../types'
 const KEY_LIFTS = ['barbell_bench', 'back_squat', 'deadlift', 'overhead_press']
 
 export default function Dashboard() {
-  const { body, sessions, nutrition, logBody, setSteps } = useApp()
+  const { body, sessions, nutrition, logBody, setSteps, weightGoalKg: goalW, stepGoal } = useApp()
   const today = todayISO()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const latest = [...body].reverse().find(b => b.weightKg != null)
   const latestWaist = [...body].reverse().find(b => b.waistCm != null)
   const wAvg = weeklyWeightAvg(body, today)
-  const startW = PROFILE.startWeightKg, goalW = PROFILE.goalWeightKg
-  const curW = wAvg ?? latest?.weightKg ?? startW
-  const lostPct = Math.min(100, Math.max(0, ((startW - curW) / (startW - goalW)) * 100))
+  const startW = body.find(b => b.weightKg != null)?.weightKg
+  const curW = wAvg ?? latest?.weightKg
+  const lostPct = weightGoalProgress(startW, curW, goalW)
+  const latestBodyFat = [...body].reverse().find(b => b.bodyFatPct != null)?.bodyFatPct
   const n = nutritionFor(today, nutrition)
   const workoutsDone = sessions.filter(s => (s.completedPct ?? 0) >= 60).length
 
   const bw = currentBodyWeightKg(body)
-  const kcalOf = (s: typeof sessions[number]) => s.kcalBurned ?? estimateSessionKcal(s, bw)
+  const kcalOf = (s: typeof sessions[number]) => s.kcalBurned ?? (bw == null ? undefined : estimateSessionKcal(s, bw))
   const wkStart = weekStartISO(today)
-  const kcalToday = sessions.filter(s => s.dateISO === today).reduce((a, s) => a + kcalOf(s), 0)
-  const kcalWeek = sessions.filter(s => weekStartISO(s.dateISO) === wkStart).reduce((a, s) => a + kcalOf(s), 0)
+  const kcalToday = sessions.filter(s => s.dateISO === today).reduce((a, s) => a + (kcalOf(s) ?? 0), 0)
+  const kcalWeek = sessions.filter(s => weekStartISO(s.dateISO) === wkStart).reduce((a, s) => a + (kcalOf(s) ?? 0), 0)
   const todaySteps = n.steps || 0
-  const stepPct = Math.min(100, Math.round((todaySteps / PROFILE.stepGoal) * 100))
+  const stepPct = stepGoal ? Math.min(100, Math.round((todaySteps / stepGoal) * 100)) : 0
   const recentSessions = [...sessions].filter(s => s.finishedAt).sort((a, b) => b.dateISO.localeCompare(a.dateISO)).slice(0, 4)
 
   // avg steps over last 7 logged days
@@ -65,36 +66,36 @@ export default function Dashboard() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold mb-1">Transformation</h1>
-      <p className="text-sm text-muted mb-5">Baseline scan {fmtDate(BASELINE_SCAN.dateISO)} → goal {goalW} kg</p>
+      <p className="text-sm text-muted mb-5">Your measurements and progress on this device</p>
 
       {/* Weight hero */}
       <div className="card mb-4 flex items-center gap-5">
-        <ProgressRing pct={lostPct} size={92} stroke={9} label={`${Math.round(lostPct)}%`} />
+        {lostPct != null && <ProgressRing pct={lostPct} size={92} stroke={9} label={`${Math.round(lostPct)}%`} />}
         <div className="flex-1">
           <div className="label">Body weight</div>
-          <div className="text-3xl font-bold">{curW} <span className="text-sm text-muted">kg</span></div>
-          <div className="text-xs text-muted">weekly avg · start {startW} → target {goalW}</div>
-          <div className="mt-2 text-xs">{(startW - curW).toFixed(1)} kg of {(startW - goalW).toFixed(1)} kg to goal</div>
+          <div className="text-3xl font-bold">{curW ?? '—'} <span className="text-sm text-muted">kg</span></div>
+          <div className="text-xs text-muted">{curW == null ? 'Log your first measurement below' : 'Weekly average'}</div>
+          {goalW != null && curW != null && <div className="mt-2 text-xs">{Math.abs(curW - goalW).toFixed(1)} kg from your goal</div>}
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-4">
-        <Stat label="Target weight" value={goalW} unit="kg" sub="68-70 kg range" />
-        <Stat label="Waist" value={latestWaist?.waistCm ?? BASELINE_SCAN.waistCm} unit="cm" sub={`baseline ${BASELINE_SCAN.waistCm} cm`} />
+        <Stat label="Target weight" value={goalW ?? '—'} unit="kg" sub="Optional goal in Plan" />
+        <Stat label="Waist" value={latestWaist?.waistCm ?? '—'} unit="cm" sub="Latest entry" />
         <Stat label="Weekly avg" value={wAvg ?? '—'} unit="kg" sub="7-day mean" />
         <Stat label="Workouts done" value={workoutsDone} sub="this program" />
-        <Stat label="Avg steps" value={avgSteps ?? '—'} sub={`goal ${PROFILE.stepGoal}`} />
-        <Stat label="Body fat" value={BASELINE_SCAN.bodyFatPct} unit="%" sub={`goal ${PROFILE.goalBodyFatPct}%`} />
+        <Stat label="Avg steps" value={avgSteps ?? '—'} sub={stepGoal ? `goal ${stepGoal}` : 'No goal set'} />
+        <Stat label="Body fat" value={latestBodyFat ?? '—'} unit="%" sub="Latest entry" />
       </div>
 
       {/* Activity: steps + calories burned */}
       <Section title="Activity">
         <div className="card flex items-center gap-5">
-          <ProgressRing pct={stepPct} size={84} stroke={8} label={`${stepPct}%`} />
+          {stepGoal != null && <ProgressRing pct={stepPct} size={84} stroke={8} label={`${stepPct}%`} />}
           <div className="flex-1 space-y-1.5">
-            <div className="flex justify-between text-sm"><span className="text-muted">Steps today</span><span className="font-bold">{todaySteps.toLocaleString()} / {PROFILE.stepGoal.toLocaleString()}</span></div>
-            <div className="flex justify-between text-sm"><span className="text-muted">🔥 Burned today</span><span className="font-bold text-amber-400">{kcalToday} kcal</span></div>
-            <div className="flex justify-between text-sm"><span className="text-muted">Burned this week</span><span className="font-semibold">{kcalWeek} kcal</span></div>
+            <div className="flex justify-between text-sm"><span className="text-muted">Steps today</span><span className="font-bold">{todaySteps.toLocaleString()}{stepGoal ? ` / ${stepGoal.toLocaleString()}` : ''}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-muted">🔥 Burned today</span><span className="font-bold text-amber-400">{bw == null && !kcalToday ? '—' : `${kcalToday} kcal`}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-muted">Burned this week</span><span className="font-semibold">{bw == null && !kcalWeek ? '—' : `${kcalWeek} kcal`}</span></div>
           </div>
         </div>
         {recentSessions.length > 0 && (
@@ -102,7 +103,7 @@ export default function Dashboard() {
             {recentSessions.map(s => (
               <div key={s.id} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
                 <div><div className="font-semibold text-sm">{s.title}</div><div className="text-xs text-muted">{fmtDate(s.dateISO)}{s.durationSec ? ` · ${fmtDuration(s.durationSec)}` : ''}</div></div>
-                <div className="text-right"><div className="text-brand font-bold">{kcalOf(s)} kcal</div><div className="text-xs text-muted">{s.completedPct}% done</div></div>
+                <div className="text-right"><div className="text-brand font-bold">{kcalOf(s) == null ? '—' : `${kcalOf(s)} kcal`}</div><div className="text-xs text-muted">{s.completedPct}% done</div></div>
               </div>
             ))}
           </div>
@@ -152,16 +153,16 @@ export default function Dashboard() {
       <Section title="Log measurement">
         <div className="card space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="label">Weight (kg)</label><input className="field mt-1" type="number" inputMode="decimal" value={w} onChange={e => setW(e.target.value)} placeholder={String(curW)} /></div>
-            <div><label className="label">Waist (cm)</label><input className="field mt-1" type="number" inputMode="decimal" value={waist} onChange={e => setWaist(e.target.value)} placeholder={String(latestWaist?.waistCm ?? BASELINE_SCAN.waistCm)} /></div>
+            <div><label className="label">Weight (kg)</label><input className="field mt-1" type="number" inputMode="decimal" value={w} onChange={e => setW(e.target.value)} placeholder={String(curW ?? '')} /></div>
+            <div><label className="label">Waist (cm)</label><input className="field mt-1" type="number" inputMode="decimal" value={waist} onChange={e => setWaist(e.target.value)} placeholder={String(latestWaist?.waistCm ?? '')} /></div>
           </div>
           <button className="btn btn-primary btn-lg w-full" onClick={saveMeasure}>Save today's measurement</button>
           <div className="pt-2 border-t border-line">
             <label className="label">Today's steps</label>
             <div className="flex gap-2 mt-1">
-              <input className="field" type="number" inputMode="numeric" defaultValue={n.steps || ''} placeholder={String(PROFILE.stepGoal)}
+              <input className="field" type="number" inputMode="numeric" defaultValue={n.steps || ''} placeholder={String(stepGoal ?? '')}
                 onBlur={e => e.target.value && setSteps(today, parseInt(e.target.value))} />
-              <button className="btn btn-ghost px-5" onClick={() => setSteps(today, PROFILE.stepGoal)}>Goal</button>
+              {stepGoal != null && <button className="btn btn-ghost px-5" onClick={() => setSteps(today, stepGoal)}>Goal</button>}
             </div>
           </div>
         </div>

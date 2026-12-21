@@ -68,7 +68,8 @@ export default function WorkoutSession() {
     return () => clearInterval(id)
   }, [session.startedAt])
 
-  const liveKcal = estimateSessionKcal({ ...session, durationSec: elapsed }, currentBodyWeightKg(body))
+  const weightKg = currentBodyWeightKg(body)
+  const liveKcal = weightKg == null ? undefined : estimateSessionKcal({ ...session, durationSec: elapsed }, weightKg)
 
   const plannedSetsById = useMemo(() => {
     const m: Record<string, number> = {}
@@ -123,7 +124,7 @@ export default function WorkoutSession() {
     const start = session.startedAt ? new Date(session.startedAt).getTime() : Date.now()
     const durationSec = Math.max(0, Math.floor((Date.now() - start) / 1000))
     const withEnd = { ...session, finishedAt: new Date().toISOString(), durationSec }
-    update({ ...withEnd, kcalBurned: estimateSessionKcal(withEnd, currentBodyWeightKg(body)) })
+    update({ ...withEnd, kcalBurned: weightKg == null ? undefined : estimateSessionKcal(withEnd, weightKg) })
     nav('/dashboard')
   }
 
@@ -144,7 +145,7 @@ export default function WorkoutSession() {
         </div>
         <div className="card py-3 flex items-center gap-3">
           <span className="text-xl">🔥</span>
-          <div><div className="label">Est. burn</div><div className="text-lg font-bold">{liveKcal} <span className="text-xs text-muted">kcal</span></div></div>
+          <div><div className="label">Est. burn</div><div className="text-lg font-bold">{liveKcal ?? '—'} <span className="text-xs text-muted">kcal</span></div></div>
         </div>
       </div>
 

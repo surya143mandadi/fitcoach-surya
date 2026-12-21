@@ -1,7 +1,7 @@
 # FitCoach Surya
 
 A mobile-first **PWA** for a 12-week fat-loss + muscle-gain program (starts **6 Sep 2026**).
-Runs immediately on **local demo data** — no backend or login required.
+Starts with a blank profile. Logs and optional goals stay on this device; no login required.
 
 ## Stack
 React 18 + TypeScript + Vite + Tailwind + Zustand, `vite-plugin-pwa` (installable on iPhone).
@@ -40,12 +40,10 @@ Vite prints a **Network** URL like `http://192.168.x.x:5173/`.
 - **Coach** — AI coach (works offline via rule engine). Handles technique, easier
   alternatives, weight selection, progression from your logged reps, and missing equipment.
   **Never diagnoses injuries** — on pain reports it tells you to stop and see a professional.
-- **Plan** — 12-week phase overview, profile, targets, and demo-data reset.
+- **Plan** — 12-week phase overview, optional local goals and training phases.
 
 ## Auth-ready backend
 - `db/schema.sql` — Postgres schema mirroring `src/types.ts` (RLS stubs included).
 - The Zustand store isolates persistence; swap localStorage for an API/Supabase client.
 - AI Coach: set `VITE_COACH_API_URL` to route to a real LLM endpoint (see `src/lib/coach.ts`);
   the injury guardrail is enforced client-side before any call.
-
-Baseline body scan (Apr 2026): 75.5 kg · 30.3 kg skeletal muscle · 54.9 kg lean · 27.3% BF · 93.7 cm waist.

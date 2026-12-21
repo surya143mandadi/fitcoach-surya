@@ -4,7 +4,7 @@ import type {
   WorkoutSession, BodyEntry, NutritionEntry, CheckIn, ChatMessage, DayKey, ExerciseLog
 } from '../types'
 import { WORKOUTS } from '../data/program'
-import { BASELINE_SCAN, SEED_CURRENT } from '../data/baseline'
+import { cleanLegacyProfile } from './privacy'
 import { NUTRITION_TARGETS } from '../data/nutrition'
 import { todayISO, programWeek, weekStartISO } from '../lib/dates'
 
@@ -15,6 +15,10 @@ interface AppState {
 
   sessions: WorkoutSession[]
   body: BodyEntry[]
+  legacyBodyArchive: BodyEntry[]
+  weightGoalKg?: number
+  stepGoal?: number
+  setGoals: (weightGoalKg?: number, stepGoal?: number) => void
   nutrition: NutritionEntry[]
   checkins: CheckIn[]
   chat: ChatMessage[]
@@ -33,36 +37,10 @@ interface AppState {
   resetDemo: () => void
 }
 
-function seedBody(): BodyEntry[] {
-  return [BASELINE_SCAN, SEED_CURRENT]
-}
-
-// Seed a couple of past workouts so "previous history" and progression work on day 1.
-function seedSessions(): WorkoutSession[] {
-  const mk = (day: DayKey, dateISO: string, week: number, weights: Record<string, number[]>): WorkoutSession => {
-    const tpl = WORKOUTS[day]
-    const exercises: ExerciseLog[] = tpl.blocks.map(b => {
-      const w = weights[b.exerciseId] || Array(b.plan.sets).fill(0)
-      return {
-        exerciseId: b.exerciseId,
-        sets: Array.from({ length: b.plan.sets }, (_, i) => ({
-          weight: w[i] ?? w[w.length - 1] ?? 0,
-          reps: /sec/.test(b.plan.reps) ? 40 : 9,
-          done: true
-        }))
-      }
-    })
-    return { id: `seed-${dateISO}-${day}`, day, title: tpl.title, dateISO, week, exercises, completedPct: 100, finishedAt: dateISO }
-  }
-  return [
-    mk('thu', '2026-09-10', 1, { barbell_bench: [40, 40, 40, 40], lat_pulldown: [45, 45, 45], db_shoulder_press: [14, 14, 14], db_biceps_curl: [10, 10, 10] }),
-    mk('fri', '2026-09-11', 1, { back_squat: [50, 50, 50, 50], romanian_deadlift: [40, 40, 40], leg_press: [80, 80, 80] })
-  ]
-}
-
 const DEMO = {
-  sessions: seedSessions(),
-  body: seedBody(),
+  sessions: [] as WorkoutSession[],
+  body: [] as BodyEntry[],
+  legacyBodyArchive: [] as BodyEntry[],
   nutrition: [] as NutritionEntry[],
   checkins: [] as CheckIn[],
   chat: [] as ChatMessage[]
@@ -74,6 +52,7 @@ export const useApp = create<AppState>()(
       userId: null,
       demoMode: true,
       ...DEMO,
+      setGoals: (weightGoalKg, stepGoal) => set({ weightGoalKg, stepGoal }),
 
       startOrGetSession: (day, dateISO) => {
         const existing = get().sessions.find(s => s.dateISO === dateISO && s.day === day && !s.id.startsWith('seed-'))
@@ -129,10 +108,12 @@ export const useApp = create<AppState>()(
 
       addChat: (m) => set(s => ({ chat: [...s.chat, m] })),
       clearChat: () => set({ chat: [] }),
-      resetDemo: () => set({ ...DEMO, sessions: seedSessions(), body: seedBody(), nutrition: [], checkins: [], chat: [] })
+      resetDemo: () => set({ ...DEMO, weightGoalKg: undefined, stepGoal: undefined })
     }),
     {
       name: 'fitcoach-surya-v1',
+      version: 1,
+      migrate: (stored, previousVersion) => previousVersion === 0 ? cleanLegacyProfile(stored as AppState) : stored as AppState,
       storage: createJSONStorage(() => localStorage)
     }
   )
@@ -155,7 +136,6 @@ export function weeklyWeightAvg(body: BodyEntry[], refISO = todayISO()): number 
 
 export { NUTRITION_TARGETS }
 
-export function currentBodyWeightKg(body: BodyEntry[], fallback = 74): number {
-  const withW = body.filter(b => b.weightKg != null)
-  return withW.length ? (withW[withW.length - 1].weightKg as number) : fallback
+export function currentBodyWeightKg(body: BodyEntry[]): number | undefined {
+  return [...body].reverse().find(b => b.weightKg != null)?.weightKg
 }

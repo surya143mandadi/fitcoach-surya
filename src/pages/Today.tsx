@@ -2,13 +2,13 @@ import React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp, nutritionFor, weeklyWeightAvg, NUTRITION_TARGETS } from '../store/store'
 import { WORKOUTS, DAY_ORDER, phaseForWeek, PROGRAM_START_ISO } from '../data/program'
-import { PROFILE } from '../data/baseline'
+import { weightGoalProgress } from '../store/privacy'
 import { todayISO, dayKeyForDate, programWeek, nextGymDay, fmtDate, daysUntilStart } from '../lib/dates'
 import { ProgressRing, Bar } from '../components/ui'
 
 export default function Today() {
   const nav = useNavigate()
-  const { sessions, body, nutrition } = useApp()
+  const { sessions, body, nutrition, weightGoalKg } = useApp()
   const today = todayISO()
   const week = programWeek(today)
   const phase = phaseForWeek(week)
@@ -18,6 +18,7 @@ export default function Today() {
 
   const wAvg = weeklyWeightAvg(body, today)
   const latestWeight = [...body].reverse().find(b => b.weightKg != null)?.weightKg
+  const progress = weightGoalProgress(body.find(b => b.weightKg != null)?.weightKg, latestWeight, weightGoalKg)
   const n = nutritionFor(today, nutrition)
   const completedCount = sessions.filter(s => (s.completedPct ?? 0) >= 60).length
 
@@ -36,7 +37,7 @@ export default function Today() {
         <div className="card mb-4 border-accent/40">
           <div className="label text-accent">Program starts</div>
           <div className="font-semibold">{fmtDate(PROGRAM_START_ISO)} · in {daysToStart} day{daysToStart === 1 ? '' : 's'}</div>
-          <div className="text-xs text-muted mt-1">You can explore workouts and log data now — everything runs on demo data.</div>
+          <div className="text-xs text-muted mt-1">You can explore workouts and log data now — your logs stay on this device.</div>
         </div>
       )}
 
@@ -90,11 +91,11 @@ export default function Today() {
       {/* Quick stats */}
       <div className="grid grid-cols-2 gap-3 mb-4">
         <div className="card flex items-center gap-3">
-          <ProgressRing pct={PROFILE.startWeightKg && latestWeight ? weightProgressPct(latestWeight) : 0} />
+          <ProgressRing pct={progress ?? 0} />
           <div>
             <div className="label">Weight</div>
             <div className="text-xl font-bold">{wAvg ?? latestWeight ?? '—'} <span className="text-xs text-muted">kg</span></div>
-            <div className="text-xs text-muted">goal {PROFILE.goalWeightKg} kg</div>
+            <div className="text-xs text-muted">{weightGoalKg != null ? `goal ${weightGoalKg} kg` : 'No goal set'}</div>
           </div>
         </div>
         <div className="card">
@@ -126,12 +127,6 @@ export default function Today() {
       </button>
     </div>
   )
-}
-
-function weightProgressPct(current: number) {
-  const start = 74, goal = 69
-  const pct = ((start - current) / (start - goal)) * 100
-  return Math.min(100, Math.max(0, pct))
 }
 
 function MiniBar({ label, value, target, unit, color }: { label: string; value: number; target: number; unit: string; color?: string }) {

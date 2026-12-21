@@ -1,8 +1,7 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { WORKOUTS, DAY_ORDER, PHASES, phaseForWeek, PROGRAM_START_ISO, PROGRAM_WEEKS } from '../data/program'
 import { getExercise } from '../data/exercises'
-import { PROFILE, BASELINE_SCAN } from '../data/baseline'
 import { NUTRITION_TARGETS } from '../data/nutrition'
 import { useApp } from '../store/store'
 import { todayISO, programWeek, fmtDate } from '../lib/dates'
@@ -10,7 +9,10 @@ import { Section } from '../components/ui'
 
 export default function Program() {
   const nav = useNavigate()
-  const { resetDemo } = useApp()
+  const { resetDemo, weightGoalKg, stepGoal, setGoals } = useApp()
+  const [weight, setWeight] = useState(weightGoalKg?.toString() ?? '')
+  const [steps, setSteps] = useState(stepGoal?.toString() ?? '')
+  const [saved, setSaved] = useState(false)
   const week = programWeek(todayISO())
   const curPhase = phaseForWeek(week)
 
@@ -26,16 +28,23 @@ export default function Program() {
       </div>
 
       <Section title="Your profile">
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <Info k="Age / height" v={`${PROFILE.age} · ${PROFILE.heightCm} cm`} />
-          <Info k="Experience" v={PROFILE.experience} />
-          <Info k="Start weight" v={`${PROFILE.startWeightKg} kg`} />
-          <Info k="Goal weight" v={`${PROFILE.goalWeightKg} kg (68-70)`} />
-          <Info k="Baseline BF%" v={`${BASELINE_SCAN.bodyFatPct}%`} />
-          <Info k="Baseline waist" v={`${BASELINE_SCAN.waistCm} cm`} />
-          <Info k="Skeletal muscle" v={`${BASELINE_SCAN.skeletalMuscleKg} kg`} />
-          <Info k="Step goal" v={`${PROFILE.stepGoal}/day`} />
-        </div>
+        <form className="card space-y-3" onSubmit={e => {
+          e.preventDefault()
+          setGoals(weight ? Number(weight) : undefined, steps ? Number(steps) : undefined)
+          setSaved(true)
+        }}>
+          <p className="text-sm text-muted">Set optional goals. They stay on this device.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm">Goal weight (kg)
+              <input className="field mt-1" type="number" min="1" step="0.1" value={weight} onChange={e => { setWeight(e.target.value); setSaved(false) }} />
+            </label>
+            <label className="text-sm">Daily step goal
+              <input className="field mt-1" type="number" min="1" step="1" value={steps} onChange={e => { setSteps(e.target.value); setSaved(false) }} />
+            </label>
+          </div>
+          <button className="btn btn-primary" type="submit">Save goals</button>
+          {saved && <span className="ml-3 text-sm" role="status">Saved</span>}
+        </form>
       </Section>
 
       <Section title="Nutrition targets">
@@ -80,13 +89,9 @@ export default function Program() {
 
       <div className="card mb-4">
         <div className="label mb-1">Account</div>
-        <p className="text-xs text-muted mb-3">Running in local demo mode — all data is stored privately on this device. Sign-in and cloud sync are ready to enable in a future update.</p>
-        <button className="btn btn-ghost w-full text-danger" onClick={() => { if (confirm('Reset all demo data?')) resetDemo() }}>Reset demo data</button>
+        <p className="text-xs text-muted mb-3">Your profile and logs are stored on this device.</p>
+        <button className="btn btn-ghost w-full text-danger" onClick={() => { if (confirm('Clear this device’s profile and logs?')) resetDemo() }}>Clear local data</button>
       </div>
     </div>
   )
-}
-
-function Info({ k, v }: { k: string; v: string }) {
-  return <div className="card py-2.5"><div className="label">{k}</div><div className="font-semibold mt-0.5">{v}</div></div>
 }
